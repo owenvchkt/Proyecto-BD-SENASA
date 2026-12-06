@@ -1,0 +1,10 @@
+[
+  {
+    "placa": "ZZZ999",
+    "n_ruta": "0204031",
+    "tipo_de_vehiculo": "Tractor",
+    "nombre": "Vehiculo de prueba",
+    "kilometraje_inicial": 1000,
+    "kilometraje_final": 1100
+  }
+]
