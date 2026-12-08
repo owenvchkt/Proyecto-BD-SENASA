@@ -23,12 +23,12 @@ WHERE auxiliar_encargado=100003;
 
 -- PRUEBA 5: chk_trampas_tipo
 -- Regla: JT o ML
-INSERT INTO trampas (Cd_trampa, n_ruta, tipo_trampa, clase ->> 'Estado', codigo_inspector)
+INSERT INTO trampas (Cd_trampa, n_ruta, clase ->> 'tipo_trampa', clase ->> 'Estado', codigo_inspector)
 VALUES ('999999901','0204031','XX','B',100001);
 
 -- PRUEBA 6: chk_trampas_estado
 -- Regla: B, M, R, C o S
-INSERT INTO trampas (Cd_trampa, n_ruta, tipo_trampa, clase ->> 'Estado', codigo_inspector)
+INSERT INTO trampas (Cd_trampa, n_ruta, clase ->> 'tipo_trampa', clase ->> 'Estado', codigo_inspector)
 VALUES ('999999902','0204031','JT','X',100001);
 
 -- PRUEBA 7: chk_rom_procedencia
