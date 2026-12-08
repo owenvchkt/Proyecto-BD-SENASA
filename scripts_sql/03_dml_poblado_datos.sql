@@ -83,13 +83,13 @@ Insert into Ruta (n_ruta, provincia, cantidad, n_muestras, fecha, semana) Values
     ('1005022','Arequipa',18,8,'2026-10-23',43);
     
 -- Vehiculo
-Insert into Vehiculo (placa, n_ruta, tipo_de_vehiculo, nombre, kilometraje_inicial, kilometraje_final) Values   
-    ('DHF128', '0117023', 'Moto', 'Pepe casas', 34566, 34567),
-    ('JDK329', '0407194', 'Combi', 'Maria alvarado', 267536, 267541),
-    ('GFS466', '0204031', 'Camioneta', 'Juan Carlos', 76566, 34568),
-    ('BJW102', '0301015', 'Moto', 'Luis Fernandez', 10000, 10045),
-    ('ZXC741', '0702010', 'Camioneta', 'Ana Gomez', 50000, 50120),
-    ('POI963', '1005022', 'Combi', 'Carlos Ruiz', 80000, 80150);
+Insert into Vehiculo (placa, n_ruta, tipo_de_vehiculo, nombre, KM) Values   
+    ('DHF128', '0117023', 'Moto', 'Pepe casas', '{"K_inicial" : "34566", "K_final": "34567"}'),
+    ('JDK329', '0407194', 'Combi', 'Maria alvarado', '{"K_inicial" : "267536", "K_final": "267541"}'),
+    ('GFS466', '0204031', 'Camioneta', 'Juan Carlos', '{"K_inicial" : "76566", "K_final": "34568"}'),
+    ('BJW102', '0301015', 'Moto', 'Luis Fernandez', '{"K_inicial" : "10000", "K_final": "10045"}'),
+    ('ZXC741', '0702010', 'Camioneta', 'Ana Gomez', '{"K_inicial" : "50000", "K_final": "50120"}'),
+    ('POI963', '1005022', 'Combi', 'Carlos Ruiz', '{"K_inicial" : "80000", "K_final": "80150"}');
     
 -- Trabajo Diario
 Insert into trabajo_diario (auxiliar_encargado, tipo_de_control, n_ruta) 
@@ -105,30 +105,30 @@ Insert into trabajo_diario (auxiliar_encargado, tipo_de_control, n_ruta)
     Select codigo,'Biologico','1005022' From Trabajador where Reponsable_de_zona ='Gema Paz';
 
 -- Trampas
-Insert into trampas (Cd_trampa, n_ruta, tipo_trampa, estado, codigo_inspector)
-     Select '011702301', '0117023', 'JT', 'B', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas'
+Insert into trampas (Cd_trampa, n_ruta, codigo_inspector,clase)
+     Select '011702301', '0117023', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas', '{"tipo_trampa" : "JT" , "Estado" : "B"}'
     Union all
-     Select '011702302', '0117023', 'ML', 'S', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas'
+     Select '011702302', '0117023', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas', '{"tipo_trampa" : "ML" , "Estado" : "S"}'
     Union all
-     Select '011702303', '0117023', 'ML', 'B', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas'
+     Select '011702303', '0117023', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas', '{"tipo_trampa" : "ML" , "Estado" : "B"}'
     Union all
-     Select '030101501', '0301015', 'JT', 'B', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez'
+     Select '030101501', '0301015', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez', '{"tipo_trampa" : "JT" , "Estado" : "B"}'
     Union all
-     Select '030101502', '0301015', 'ML', 'M', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez'
+     Select '030101502', '0301015', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez', '{"tipo_trampa" : "ML" , "Estado" : "M"}'
     Union all
-     Select '030101503', '0301015', 'JT', 'R', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez';
+     Select '030101503', '0301015', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez', '{"tipo_trampa" : "ML" , "Estado" : "R"}';
     
 -- Registro Oficial de Muestras (ROM)
-Insert into registro_oficial_muestras (n_ruta, codigo_auxiliar, n_muestra, fecha, procedencia, especie, cultivar)
-    Select '0502001', codigo, 3, '2026-10-30'::DATE, 'Planta', 'Palta', 'Fuerte' From Trabajador where Reponsable_de_zona = 'Pedro samuel'
+Insert into registro_oficial_muestras (n_ruta, codigo_auxiliar, n_muestra, fecha, fruta)
+    Select '0502001', codigo, 3, '2026-10-30'::DATE From Trabajador where Reponsable_de_zona = 'Pedro samuel','{"Procedencia":"Planta","Especie":"Palta","Cultivar":"Fuerte"}'
     Union all
-    Select '0502001', codigo, 12, '2026-10-29'::DATE, 'Planta', 'Guayaba', 'Hass' From Trabajador where Reponsable_de_zona = 'Pedro samuel'
+    Select '0502001', codigo, 12, '2026-10-29'::DATE From Trabajador where Reponsable_de_zona = 'Pedro samuel','{"Procedencia":"Planta","Especie":"Guayana","Cultivar":"Hass"}'
     Union all
-    Select '0912345', codigo, 2, '2026-10-29'::DATE, 'Suelo', 'Mango', 'Sutano' From Trabajador where Reponsable_de_zona = 'Orlando toledo'
+    Select '0912345', codigo, 2, '2026-10-29'::DATE From Trabajador where Reponsable_de_zona = 'Orlando toledo','{"Procedencia":"Suelo","Especie":"Mango","Cultivar":"Sutano"}'
     Union all
-    Select '0912345', codigo, 5, '2026-10-28'::DATE, 'Planta', 'Chirimoya', 'Criolla' From Trabajador where Reponsable_de_zona = 'Orlando toledo'
+    Select '0912345', codigo, 5, '2026-10-28'::DATE From Trabajador where Reponsable_de_zona = 'Orlando toledo','{"Procedencia":"Planta","Especie":"Chirimoya","Cultivar":"Criolla"}'
     Union all
-    Select '0702010', codigo, 8, '2026-10-22'::DATE, 'Planta', 'Uva', 'Italia' From Trabajador where Reponsable_de_zona = 'Ana Gomez';
+    Select '0702010', codigo, 8, '2026-10-22'::DATE From Trabajador where Reponsable_de_zona = 'Ana Gomez','{"Procedencia":"Planta","Especie":"Uva","Cultivar":"Italia"}' ;
 
 -- Registro Oficial de Trampas (ROT)
 Insert into registro_oficial_trampas (Cod_trampa, codigo_tecnico, fecha, exposicion, placa, kilometraje_inicial, kilometraje_final)
