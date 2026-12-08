@@ -1,5 +1,5 @@
 -- Trabajador
-Insert into Trabajador (Reponsable_de_zona, Zona, telefono) Values 
+INSERT INTO Trabajador (Reponsable_de_zona, Zona, telefono) VALUES 
     ('Juan Carlos','Uchumayo',987123574),
     ('Pepe casas','Tambo',923450765),
     ('Maria alvarado','Arequipa',921047394),
@@ -22,57 +22,55 @@ Insert into Trabajador (Reponsable_de_zona, Zona, telefono) Values
     ('Gema Paz','Chapa',914785236);
 
 -- Analista
-Insert into Analista (codigo_analista, ROMF)
-    Select codigo, 'Amadeo Arellano' From Trabajador where Reponsable_de_zona ='Juan Carlos'
-    Union all
-    Select codigo, 'Beto Caceres' From Trabajador where Reponsable_de_zona ='Luis Perez'
-    Union all
-    Select codigo, 'Cesar Luna' From Trabajador where Reponsable_de_zona ='Carmen Rojas'
-    Union all
-    Select codigo, 'Diana Rios' From Trabajador where Reponsable_de_zona ='Jorge Diaz'
-    Union all
-    Select codigo, 'Elena Vargas' From Trabajador where Reponsable_de_zona ='Rosa Silva';
-
+INSERT INTO Analista (codigo_analista, ROMF)
+    SELECT codigo, 'Amadeo Arellano' FROM Trabajador WHERE Reponsable_de_zona ='Juan Carlos'
+    UNION ALL
+    SELECT codigo, 'Beto Caceres' FROM Trabajador WHERE Reponsable_de_zona ='Luis Perez'
+    UNION ALL
+    SELECT codigo, 'Cesar Luna' FROM Trabajador WHERE Reponsable_de_zona ='Carmen Rojas'
+    UNION ALL
+    SELECT codigo, 'Diana Rios' FROM Trabajador WHERE Reponsable_de_zona ='Jorge Diaz'
+    UNION ALL
+    SELECT codigo, 'Elena Vargas' FROM Trabajador WHERE Reponsable_de_zona ='Rosa Silva';
 
 -- Tecnico de vigilancia
-Insert into tecnico_vigilancia (codigo_t_v, placa)
-
-    Select codigo, 'DHF128' From Trabajador where Reponsable_de_zona ='Pepe casas'
-    Union all
-    Select codigo, 'BJW102' From Trabajador where Reponsable_de_zona ='Luis Fernandez'
-    Union all
-    Select codigo, 'XTY892' From Trabajador where Reponsable_de_zona ='Raul Castro'
-    Union all
-    Select codigo, 'VBN456' From Trabajador where Reponsable_de_zona ='Hugo Blanco'
-    Union all
-    Select codigo, 'MKL789' From Trabajador where Reponsable_de_zona ='Ines Ramos';
+INSERT INTO tecnico_vigilancia (codigo_t_v, placa)
+    SELECT codigo, 'DHF128' FROM Trabajador WHERE Reponsable_de_zona ='Pepe casas'
+    UNION ALL
+    SELECT codigo, 'BJW102' FROM Trabajador WHERE Reponsable_de_zona ='Luis Fernandez'
+    UNION ALL
+    SELECT codigo, 'XTY892' FROM Trabajador WHERE Reponsable_de_zona ='Raul Castro'
+    UNION ALL
+    SELECT codigo, 'VBN456' FROM Trabajador WHERE Reponsable_de_zona ='Hugo Blanco'
+    UNION ALL
+    SELECT codigo, 'MKL789' FROM Trabajador WHERE Reponsable_de_zona ='Ines Ramos';
 
 -- Tecnico CIN
-Insert into tecnico_cin (codigo_t_c, analista, placa)
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Juan Carlos'),'JDK329' From Trabajador where Reponsable_de_zona ='Maria alvarado'
-    Union all
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Juan Carlos'),'POI963' From Trabajador where Reponsable_de_zona ='Carlos Ruiz'
-    Union all
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Luis Perez'),'RTY345' From Trabajador where Reponsable_de_zona ='Jose Lira'
-    Union all
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Carmen Rojas'),'FGH678' From Trabajador where Reponsable_de_zona ='Paco Mora'
-    Union all
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Jorge Diaz'),'CVB901' From Trabajador where Reponsable_de_zona ='Luz Tapia';
+INSERT INTO tecnico_cin (codigo_t_c, analista, placa)
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Juan Carlos'),'JDK329' FROM Trabajador WHERE Reponsable_de_zona ='Maria alvarado'
+    UNION ALL
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Juan Carlos'),'POI963' FROM Trabajador WHERE Reponsable_de_zona ='Carlos Ruiz'
+    UNION ALL
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Luis Perez'),'RTY345' FROM Trabajador WHERE Reponsable_de_zona ='Jose Lira'
+    UNION ALL
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Carmen Rojas'),'FGH678' FROM Trabajador WHERE Reponsable_de_zona ='Paco Mora'
+    UNION ALL
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Jorge Diaz'),'CVB901' FROM Trabajador WHERE Reponsable_de_zona ='Luz Tapia';
     
 -- Auxiliar
-Insert into Auxiliar (codigo_auxiliar, analista, tecnico_cin, placa)
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Juan Carlos'),(Select codigo From Trabajador where Reponsable_de_zona ='Maria alvarado'),NULL From Trabajador where Reponsable_de_zona ='Pedro samuel'
-    Union all
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Juan Carlos'),(Select codigo From Trabajador where Reponsable_de_zona ='Maria alvarado'),'DHE695' From Trabajador where Reponsable_de_zona ='Orlando toledo'
-    Union all
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Juan Carlos'),(Select codigo From Trabajador where Reponsable_de_zona ='Carlos Ruiz'),NULL From Trabajador where Reponsable_de_zona ='Ana Gomez'
-    Union all
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Luis Perez'),(Select codigo From Trabajador where Reponsable_de_zona ='Jose Lira'),'LKP234' From Trabajador where Reponsable_de_zona ='Tito Ruiz'
-    Union all
-    Select codigo,(Select codigo From Trabajador where Reponsable_de_zona ='Carmen Rojas'),(Select codigo From Trabajador where Reponsable_de_zona ='Paco Mora'),'QWE567' From Trabajador where Reponsable_de_zona ='Gema Paz';
+INSERT INTO auxiliar (codigo_auxiliar, analista, tecnico_cin, placa)
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Juan Carlos'),(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Maria alvarado'),NULL FROM Trabajador WHERE Reponsable_de_zona ='Pedro samuel'
+    UNION ALL
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Juan Carlos'),(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Maria alvarado'),'DHE695' FROM Trabajador WHERE Reponsable_de_zona ='Orlando toledo'
+    UNION ALL
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Juan Carlos'),(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Carlos Ruiz'),NULL FROM Trabajador WHERE Reponsable_de_zona ='Ana Gomez'
+    UNION ALL
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Luis Perez'),(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Jose Lira'),'LKP234' FROM Trabajador WHERE Reponsable_de_zona ='Tito Ruiz'
+    UNION ALL
+    SELECT codigo,(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Carmen Rojas'),(SELECT codigo FROM Trabajador WHERE Reponsable_de_zona ='Paco Mora'),'QWE567' FROM Trabajador WHERE Reponsable_de_zona ='Gema Paz';
 
 -- Ruta
-Insert into Ruta (n_ruta, provincia, cantidad, n_muestras, fecha, semana) Values   
+INSERT INTO ruta (n_ruta, provincia, cantidad, n_muestras, fecha, semana) VALUES   
     ('0204031','Arequipa',23,14,'2026-10-19',43),
     ('0117023','Islay',30,13,'2026-10-22',43),
     ('0407194','Arequipa',26,9,'2026-10-12',42),
@@ -83,79 +81,92 @@ Insert into Ruta (n_ruta, provincia, cantidad, n_muestras, fecha, semana) Values
     ('1005022','Arequipa',18,8,'2026-10-23',43);
     
 -- Vehiculo
-Insert into Vehiculo (placa, n_ruta, tipo_de_vehiculo, nombre, KM) Values   
-    ('DHF128', '0117023', 'Moto', 'Pepe casas', '{"K_inicial" : "34566", "K_final": "34567"}'),
-    ('JDK329', '0407194', 'Combi', 'Maria alvarado', '{"K_inicial" : "267536", "K_final": "267541"}'),
-    ('GFS466', '0204031', 'Camioneta', 'Juan Carlos', '{"K_inicial" : "76566", "K_final": "34568"}'),
-    ('BJW102', '0301015', 'Moto', 'Luis Fernandez', '{"K_inicial" : "10000", "K_final": "10045"}'),
-    ('ZXC741', '0702010', 'Camioneta', 'Ana Gomez', '{"K_inicial" : "50000", "K_final": "50120"}'),
-    ('POI963', '1005022', 'Combi', 'Carlos Ruiz', '{"K_inicial" : "80000", "K_final": "80150"}');
+INSERT INTO vehiculo (placa, n_ruta, tipo_de_vehiculo, nombre, kilometraje_inicial, kilometraje_final) VALUES   
+    ('DHF128', '0117023', 'Moto', 'Pepe casas', 34566, 34567),
+    ('JDK329', '0407194', 'Combi', 'Maria alvarado', 267536, 267541),
+    ('GFS466', '0204031', 'Camioneta', 'Juan Carlos', 76566, 76620),
+    ('BJW102', '0301015', 'Moto', 'Luis Fernandez', 10000, 10045),
+    ('ZXC741', '0702010', 'Camioneta', 'Ana Gomez', 50000, 50120),
+    ('POI963', '1005022', 'Combi', 'Carlos Ruiz', 80000, 80150);
     
+
+-- Vehículos sintéticos de la carga inicial para completar las asignaciones de personal.
+-- Las rutas y los kilometrajes de estas filas son datos de demostración.
+INSERT INTO vehiculo (placa, n_ruta, tipo_de_vehiculo, nombre, kilometraje_inicial, kilometraje_final) VALUES
+    ('XTY892', '0117023', 'Moto', NULL, 0, 0),
+    ('VBN456', '0204031', 'Moto', NULL, 0, 0),
+    ('MKL789', '0502001', 'Moto', NULL, 0, 0),
+    ('RTY345', '0117023', 'Moto', NULL, 0, 0),
+    ('FGH678', '0301015', 'Moto', NULL, 0, 0),
+    ('CVB901', '1005022', 'Moto', NULL, 0, 0),
+    ('DHE695', '0502001', 'Combi', NULL, 0, 0),
+    ('LKP234', '0407194', 'Combi', NULL, 0, 0),
+    ('QWE567', '1005022', 'Combi', NULL, 0, 0);
+
 -- Trabajo Diario
-Insert into trabajo_diario (auxiliar_encargado, tipo_de_control, n_ruta) 
-    
-    Select codigo,'Quimico','0912345' From Trabajador where Reponsable_de_zona ='Pedro samuel'
-    Union all
-    Select codigo,'Biologico','0502001' From Trabajador where Reponsable_de_zona ='Orlando toledo'
-    Union all
-    Select codigo,'Cultural','0702010' From Trabajador where Reponsable_de_zona ='Ana Gomez'
-    Union all
-    Select codigo,'Quimico','0407194' From Trabajador where Reponsable_de_zona ='Tito Ruiz'
-    Union all
-    Select codigo,'Biologico','1005022' From Trabajador where Reponsable_de_zona ='Gema Paz';
+INSERT INTO trabajo_diario (auxiliar_encargado, tipo_de_control, n_ruta) 
+    SELECT codigo,'Quimico','0912345' FROM Trabajador WHERE Reponsable_de_zona ='Pedro samuel'
+    UNION ALL
+    SELECT codigo,'Biologico','0502001' FROM Trabajador WHERE Reponsable_de_zona ='Orlando toledo'
+    UNION ALL
+    SELECT codigo,'Cultural','0702010' FROM Trabajador WHERE Reponsable_de_zona ='Ana Gomez'
+    UNION ALL
+    SELECT codigo,'Quimico','0407194' FROM Trabajador WHERE Reponsable_de_zona ='Tito Ruiz'
+    UNION ALL
+    SELECT codigo,'Biologico','1005022' FROM Trabajador WHERE Reponsable_de_zona ='Gema Paz';
 
 -- Trampas
-Insert into trampas (Cd_trampa, n_ruta, codigo_inspector,clase)
-     Select '011702301', '0117023', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas', '{"tipo_trampa" : "JT" , "Estado" : "B"}'
-    Union all
-     Select '011702302', '0117023', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas', '{"tipo_trampa" : "ML" , "Estado" : "S"}'
-    Union all
-     Select '011702303', '0117023', codigo From Trabajador where Reponsable_de_zona = 'Pepe casas', '{"tipo_trampa" : "ML" , "Estado" : "B"}'
-    Union all
-     Select '030101501', '0301015', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez', '{"tipo_trampa" : "JT" , "Estado" : "B"}'
-    Union all
-     Select '030101502', '0301015', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez', '{"tipo_trampa" : "ML" , "Estado" : "M"}'
-    Union all
-     Select '030101503', '0301015', codigo From Trabajador where Reponsable_de_zona = 'Luis Fernandez', '{"tipo_trampa" : "ML" , "Estado" : "R"}';
+INSERT INTO trampas (Cd_trampa, n_ruta, tipo_trampa, estado, codigo_inspector)
+    SELECT '011702301', '0117023', 'JT', 'B', codigo FROM Trabajador WHERE Reponsable_de_zona = 'Pepe casas'
+    UNION ALL
+    SELECT '011702302', '0117023', 'ML', 'S', codigo FROM Trabajador WHERE Reponsable_de_zona = 'Pepe casas'
+    UNION ALL
+    SELECT '011702303', '0117023', 'ML', 'B', codigo FROM Trabajador WHERE Reponsable_de_zona = 'Pepe casas'
+    UNION ALL
+    SELECT '030101501', '0301015', 'JT', 'B', codigo FROM Trabajador WHERE Reponsable_de_zona = 'Luis Fernandez'
+    UNION ALL
+    SELECT '030101502', '0301015', 'ML', 'M', codigo FROM Trabajador WHERE Reponsable_de_zona = 'Luis Fernandez'
+    UNION ALL
+    SELECT '030101503', '0301015', 'ML', 'R', codigo FROM Trabajador WHERE Reponsable_de_zona = 'Luis Fernandez';
     
 -- Registro Oficial de Muestras (ROM)
-Insert into registro_oficial_muestras (n_ruta, codigo_auxiliar, n_muestra, fecha, fruta)
-    Select '0502001', codigo, 3, '2026-10-30'::DATE From Trabajador where Reponsable_de_zona = 'Pedro samuel','{"Procedencia":"Planta","Especie":"Palta","Cultivar":"Fuerte"}'
-    Union all
-    Select '0502001', codigo, 12, '2026-10-29'::DATE From Trabajador where Reponsable_de_zona = 'Pedro samuel','{"Procedencia":"Planta","Especie":"Guayana","Cultivar":"Hass"}'
-    Union all
-    Select '0912345', codigo, 2, '2026-10-29'::DATE From Trabajador where Reponsable_de_zona = 'Orlando toledo','{"Procedencia":"Suelo","Especie":"Mango","Cultivar":"Sutano"}'
-    Union all
-    Select '0912345', codigo, 5, '2026-10-28'::DATE From Trabajador where Reponsable_de_zona = 'Orlando toledo','{"Procedencia":"Planta","Especie":"Chirimoya","Cultivar":"Criolla"}'
-    Union all
-    Select '0702010', codigo, 8, '2026-10-22'::DATE From Trabajador where Reponsable_de_zona = 'Ana Gomez','{"Procedencia":"Planta","Especie":"Uva","Cultivar":"Italia"}' ;
+INSERT INTO registro_oficial_muestras (n_ruta, codigo_auxiliar, n_muestra, fecha, procedencia, especie, cultivar)
+    SELECT '0502001', codigo, 3, '2026-10-30'::DATE, 'Planta', 'Palta', 'Fuerte' FROM Trabajador WHERE Reponsable_de_zona = 'Pedro samuel'
+    UNION ALL
+    SELECT '0502001', codigo, 12, '2026-10-29'::DATE, 'Planta', 'Guayana', 'Hass' FROM Trabajador WHERE Reponsable_de_zona = 'Pedro samuel'
+    UNION ALL
+    SELECT '0912345', codigo, 2, '2026-10-29'::DATE, 'Suelo', 'Mango', 'Sutano' FROM Trabajador WHERE Reponsable_de_zona = 'Orlando toledo'
+    UNION ALL
+    SELECT '0912345', codigo, 5, '2026-10-28'::DATE, 'Planta', 'Chirimoya', 'Criolla' FROM Trabajador WHERE Reponsable_de_zona = 'Orlando toledo'
+    UNION ALL
+    SELECT '0702010', codigo, 8, '2026-10-22'::DATE, 'Planta', 'Uva', 'Italia' FROM Trabajador WHERE Reponsable_de_zona = 'Ana Gomez';
 
 -- Registro Oficial de Trampas (ROT)
-Insert into registro_oficial_trampas (Cod_trampa, codigo_tecnico, fecha, exposicion, placa, kilometraje_inicial, kilometraje_final)
-    Select '011702301JT', codigo, '2026-10-28'::DATE, 4, 'DHF128', 34563, 34566 From Trabajador where Reponsable_de_zona = 'Pepe casas'
-    Union all
-    Select '011702301ML', codigo, '2026-10-29'::DATE, 6, 'DHF128', 34566, 34567 From Trabajador where Reponsable_de_zona = 'Pepe casas'
-    Union all
-    Select '030101501JT', codigo, '2026-10-25'::DATE, 7, 'BJW102', 10000, 10020 From Trabajador where Reponsable_de_zona = 'Luis Fernandez'
-    Union all
-    Select '011702303ML', codigo, '2026-10-30'::DATE, 5, 'DHF128', 34567, 34570 From Trabajador where Reponsable_de_zona = 'Pepe casas'
-    Union all
-    Select '030101502ML', codigo, '2026-10-26'::DATE, 8, 'BJW102', 10020, 10045 From Trabajador where Reponsable_de_zona = 'Luis Fernandez';
+INSERT INTO registro_oficial_trampas (Cod_trampa, codigo_tecnico, fecha, exposicion, placa, kilometraje_inicial, kilometraje_final)
+    SELECT '011702301JT', codigo, '2026-10-28'::DATE, 4, 'DHF128', 34563, 34566 FROM Trabajador WHERE Reponsable_de_zona = 'Pepe casas'
+    UNION ALL
+    SELECT '011702301ML', codigo, '2026-10-29'::DATE, 6, 'DHF128', 34566, 34567 FROM Trabajador WHERE Reponsable_de_zona = 'Pepe casas'
+    UNION ALL
+    SELECT '030101501JT', codigo, '2026-10-25'::DATE, 7, 'BJW102', 10000, 10020 FROM Trabajador WHERE Reponsable_de_zona = 'Luis Fernandez'
+    UNION ALL
+    SELECT '011702303ML', codigo, '2026-10-30'::DATE, 5, 'DHF128', 34567, 34570 FROM Trabajador WHERE Reponsable_de_zona = 'Pepe casas'
+    UNION ALL
+    SELECT '030101502ML', codigo, '2026-10-26'::DATE, 8, 'BJW102', 10020, 10045 FROM Trabajador WHERE Reponsable_de_zona = 'Luis Fernandez';
 
 -- Solicitud
-Insert into SOLICITUD (codigo, tipo_de_solicitud, motivo_de_solicitud, tiempo_uso)
-    Select  codigo,'Vehiculo','Transporte de personal',2 From Trabajador where Reponsable_de_zona = 'Juan Carlos'
-    Union all
-    Select  codigo,'Equipo','Instalacion de trampas',2 From Trabajador where Reponsable_de_zona = 'Luis Fernandez'
-    Union all
-    Select  codigo,'Equipo','Renovacion de trampas',3 From Trabajador where Reponsable_de_zona = 'Ana Gomez'
-    Union all
-    Select  codigo,'Equipo','Uso en zonas alejadas',3 From Trabajador where Reponsable_de_zona = 'Maria alvarado'
-    Union all
-    Select  codigo,'Vehiculo','Transporte de trampas',2 From Trabajador where Reponsable_de_zona = 'Carlos Ruiz';
+INSERT INTO SOLICITUD (codigo, tipo_de_solicitud, motivo_de_solicitud, tiempo_uso)
+    SELECT codigo,'Vehiculo','Transporte de personal',2 FROM Trabajador WHERE Reponsable_de_zona = 'Juan Carlos'
+    UNION ALL
+    SELECT codigo,'Equipo','Instalacion de trampas',2 FROM Trabajador WHERE Reponsable_de_zona = 'Maria alvarado'
+    UNION ALL
+    SELECT codigo,'Equipo','Renovacion de trampas',3 FROM Trabajador WHERE Reponsable_de_zona = 'Carlos Ruiz'
+    UNION ALL
+    SELECT codigo,'Equipo','Uso en zonas alejadas',3 FROM Trabajador WHERE Reponsable_de_zona = 'Maria alvarado'
+    UNION ALL
+    SELECT codigo,'Vehiculo','Transporte de trampas',2 FROM Trabajador WHERE Reponsable_de_zona = 'Carlos Ruiz';
 
 -- Solicitud Vehiculo
-Insert into SOLICITUD_VEHICULO (matricula, Tipo_vehiculo, id_solicitud) Values   
+INSERT INTO SOLICITUD_VEHICULO (matricula, Tipo_vehiculo, id_solicitud) VALUES   
     ('GFS466','Camioneta', 100000000),
     ('NSY937','Moto', 100000004),
     ('ETX565','Combi', 100000000),
@@ -163,9 +174,55 @@ Insert into SOLICITUD_VEHICULO (matricula, Tipo_vehiculo, id_solicitud) Values
     ('HAT528','Camioneta', 100000000);
 
 -- Solicitud Equipo
-Insert into SOLICITUD_EQUIPO (codigo_equipo, tipo_equipo, id_solicitud) Values   
+INSERT INTO SOLICITUD_EQUIPO (codigo_equipo, tipo_equipo, id_solicitud) VALUES   
     ('3654','Mochila fumigadora', 100000001),
     ('5837','Mochila fumigadora', 100000002),
     ('9074','Motosierra', 100000003),
     ('6685','Mochila fumigadora', 100000001),
     ('1927','Motosierra', 100000002);
+
+-- Módulo Híbrido NoSQL (JSONB) — Documentos consolidados de inspección
+INSERT INTO inspecciones_jsonb (n_ruta, codigo_inspector, datos)
+SELECT
+    '0301015',
+    codigo,
+    '{
+      "id_inspeccion": "INSP-2026-0048",
+      "ruta": { "n_ruta": "0301015", "provincia": "Arequipa", "zona": "Cural", "semana": 43 },
+      "inspector_asignado": { "codigo": 100005, "responsable_de_zona": "Luis Fernandez" },
+      "vehiculo": { "placa": "BJW102", "tipo_de_vehiculo": "Moto" },
+      "trampas_inspeccionadas": [
+        {
+          "cd_trampa": "030101501",
+          "tipo_trampa": "JT",
+          "estado": "B",
+          "metadatos_campo": { "atrayente": "Trimedlure", "cebo_renovado": true, "capturas_mosca": 0 }
+        },
+        {
+          "cd_trampa": "030101502",
+          "tipo_trampa": "ML",
+          "estado": "M",
+          "metadatos_campo": { "proteina_ml": 250, "muestra_recolectada": true, "capturas_mosca": 4 }
+        }
+      ]
+    }'::jsonb
+FROM Trabajador WHERE Reponsable_de_zona = 'Luis Fernandez'
+UNION ALL
+SELECT
+    '0117023',
+    codigo,
+    '{
+      "id_inspeccion": "INSP-2026-0049",
+      "ruta": { "n_ruta": "0117023", "provincia": "Islay", "zona": "Tambo", "semana": 43 },
+      "inspector_asignado": { "codigo": 100001, "responsable_de_zona": "Pepe casas" },
+      "vehiculo": { "placa": "DHF128", "tipo_de_vehiculo": "Moto" },
+      "trampas_inspeccionadas": [
+        {
+          "cd_trampa": "011702301",
+          "tipo_trampa": "JT",
+          "estado": "B",
+          "metadatos_campo": { "atrayente": "Trimedlure", "cebo_renovado": true, "capturas_mosca": 2 }
+        }
+      ]
+    }'::jsonb
+FROM Trabajador WHERE Reponsable_de_zona = 'Pepe casas';

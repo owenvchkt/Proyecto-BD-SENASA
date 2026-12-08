@@ -1,407 +1,174 @@
-from typing import Optional, Literal
-from fastapi import APIRouter, HTTPException
+from typing import Literal, Optional
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from app.database import get_connection
+import psycopg
+from app.database import get_db, handle_pg_error
 
 router = APIRouter(prefix="/personal", tags=["Personal"])
 
-class VehiculoCreate(BaseModel):
-    placa: str = Field(..., max_length=10)
-    n_ruta: str = Field(..., min_length=7, max_length=7)
-    tipo_de_vehiculo: Literal["Camioneta", "Moto", "Combi"]
-    nombre: Optional[str] = None
-    kilometraje_inicial: float
-    kilometraje_final: float
 
 class PersonalCreate(BaseModel):
-    responsable_de_zona: str = Field(..., max_length=50)
+    reponsable_de_zona: str = Field(..., max_length=50)
     zona: str = Field(..., max_length=20)
     telefono: Optional[int] = None
-
-    tipo_personal: Literal[
-        "Analista",
-        "Tecnico_CIN",
-        "Tecnico_Vigilancia",
-        "Auxiliar"
-    ]
-
-    romf: Optional[str] = None
+    rol: Literal["analista", "tecnico_vigilancia", "tecnico_cin", "auxiliar"]
+    # Campos según subtipo
+    romf: Optional[str] = Field(None, max_length=50)
+    placa: Optional[str] = Field(None, max_length=10)
     analista: Optional[int] = None
     tecnico_cin: Optional[int] = None
-    placa: Optional[str] = None
-    vehiculo: Optional[VehiculoCreate] = None
+    # Opcional: asignar trabajo diario al crear auxiliar (3ra tabla)
+    n_ruta_trabajo: Optional[str] = Field(None, max_length=7)
+    tipo_de_control: Optional[Literal["Quimico", "Biologico", "Cultural"]] = None
 
-@router.get("/cadena-completa")
-def listar_cadena_personal():
 
+class PersonalUpdate(BaseModel):
+    reponsable_de_zona: Optional[str] = Field(None, max_length=50)
+    zona: Optional[str] = Field(None, max_length=20)
+    telefono: Optional[int] = None
+    placa: Optional[str] = Field(None, max_length=10)
+
+
+@router.get("/")
+def listar_personal(zona: Optional[str] = None, db: psycopg.Connection = Depends(get_db)):
     query = """
         SELECT
-            -- Trabajador
             t.codigo,
-            t.Reponsable_de_zona,
-            t.Zona,
+            t.reponsable_de_zona,
+            t.zona,
             t.telefono,
-
-            -- Analista
-            a.codigo_analista,
-            a.ROMF,
-
-            -- Técnico CIN
-            tc.codigo_t_c,
-            tc.analista AS analista_del_cin,
-            tc.placa AS placa_cin,
-
-            -- Trabajador técnico CIN
-            tc_trabajador.Reponsable_de_zona AS nombre_tecnico_cin,
-
-            -- Auxiliar
-            aux.codigo_auxiliar,
-            aux.analista AS analista_del_auxiliar,
-            aux.tecnico_cin,
-            aux.placa AS placa_auxiliar,
-
-            -- Trabajador auxiliar
-            aux_trabajador.Reponsable_de_zona AS nombre_auxiliar,
-
-            -- Técnico de vigilancia
-            tv.codigo_t_v,
-            tv.placa AS placa_vigilancia,
-
-            -- Vehículo técnico CIN
-            vcin.tipo_de_vehiculo AS tipo_vehiculo_cin,
-            vcin.nombre AS nombre_vehiculo_cin,
-            vcin.n_ruta AS ruta_cin,
-            vcin.kilometraje_inicial AS km_inicial_cin,
-            vcin.kilometraje_final AS km_final_cin,
-
-            -- Vehículo técnico vigilancia
-            vv.tipo_de_vehiculo AS tipo_vehiculo_vigilancia,
-            vv.nombre AS nombre_vehiculo_vigilancia,
-            vv.n_ruta AS ruta_vigilancia,
-            vv.kilometraje_inicial AS km_inicial_vigilancia,
-            vv.kilometraje_final AS km_final_vigilancia
-
+            CASE
+                WHEN a.codigo_analista IS NOT NULL THEN 'analista'
+                WHEN tv.codigo_t_v IS NOT NULL THEN 'tecnico_vigilancia'
+                WHEN tc.codigo_t_c IS NOT NULL THEN 'tecnico_cin'
+                WHEN ax.codigo_auxiliar IS NOT NULL THEN 'auxiliar'
+                ELSE 'sin_rol'
+            END AS rol,
+            COALESCE(tv.placa, tc.placa, ax.placa) AS placa,
+            a.romf,
+            td.n_ruta AS ruta_trabajo_diario,
+            td.tipo_de_control
         FROM trabajador t
-
-        LEFT JOIN analista a
-            ON a.codigo_analista = t.codigo
-
-        LEFT JOIN tecnico_cin tc
-            ON tc.codigo_t_c = t.codigo
-
-        LEFT JOIN trabajador tc_trabajador
-            ON tc_trabajador.codigo = tc.codigo_t_c
-
-        LEFT JOIN auxiliar aux
-            ON aux.codigo_auxiliar = t.codigo
-
-        LEFT JOIN trabajador aux_trabajador
-            ON aux_trabajador.codigo = aux.codigo_auxiliar
-
-        LEFT JOIN tecnico_vigilancia tv
-            ON tv.codigo_t_v = t.codigo
-
-        LEFT JOIN vehiculo vcin
-            ON vcin.placa = tc.placa
-
-        LEFT JOIN vehiculo vv
-            ON vv.placa = tv.placa
-
+        LEFT JOIN analista a ON t.codigo = a.codigo_analista
+        LEFT JOIN tecnico_vigilancia tv ON t.codigo = tv.codigo_t_v
+        LEFT JOIN tecnico_cin tc ON t.codigo = tc.codigo_t_c
+        LEFT JOIN auxiliar ax ON t.codigo = ax.codigo_auxiliar
+        LEFT JOIN trabajo_diario td ON ax.codigo_auxiliar = td.auxiliar_encargado
+        WHERE (%s::text IS NULL OR t.zona ILIKE %s)
         ORDER BY t.codigo;
     """
+    with db.cursor() as cur:
+        cur.execute(query, (zona, f"%{zona}%" if zona else None))
+        return cur.fetchall()
 
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
 
-@router.post("/cadena-completa", status_code=201)
-def registrar_cadena_personal(datos: PersonalCreate):
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            try:
+@router.post("/", status_code=201)
+def crear_personal(data: PersonalCreate, db: psycopg.Connection = Depends(get_db)):
+    try:
+        with db.transaction():
+            with db.cursor() as cur:
                 cur.execute(
                     """
-                    INSERT INTO trabajador (
-                        Reponsable_de_zona,
-                        Zona,
-                        telefono
-                    )
+                    INSERT INTO trabajador (reponsable_de_zona, zona, telefono)
                     VALUES (%s, %s, %s)
-                    RETURNING codigo;
+                    RETURNING codigo, reponsable_de_zona, zona, telefono;
                     """,
-                    (
-                        datos.responsable_de_zona,
-                        datos.zona,
-                        datos.telefono
-                    )
+                    (data.reponsable_de_zona, data.zona, data.telefono),
                 )
+                trabajador = cur.fetchone()
+                codigo = trabajador["codigo"]
 
-                codigo = cur.fetchone()["codigo"]
-
-                if datos.tipo_personal == "Analista":
-                    if not datos.romf:
-                        raise HTTPException(
-                            status_code=400,
-                            detail="Debe ingresar el ROMF del analista"
-                        )
-
+                if data.rol == "analista":
+                    if not data.romf:
+                        raise HTTPException(status_code=400, detail="El rol 'analista' requiere 'romf'.")
                     cur.execute(
-                        """
-                        INSERT INTO analista (
-                            codigo_analista,
-                            ROMF
-                        )
-                        VALUES (%s, %s);
-                        """,
-                        (codigo, datos.romf)
+                        "INSERT INTO analista (codigo_analista, romf) VALUES (%s, %s);",
+                        (codigo, data.romf),
                     )
-
-                elif datos.tipo_personal == "Tecnico_CIN":
-
-                    if not datos.analista:
-                        raise HTTPException(
-                            status_code=400,
-                            detail="Debe indicar el código del analista"
-                        )
-
+                elif data.rol == "tecnico_vigilancia":
+                    if not data.placa:
+                        raise HTTPException(status_code=400, detail="El rol 'tecnico_vigilancia' requiere 'placa'.")
                     cur.execute(
-                        """
-                        SELECT codigo_analista
-                        FROM analista
-                        WHERE codigo_analista = %s;
-                        """,
-                        (datos.analista,)
+                        "INSERT INTO tecnico_vigilancia (codigo_t_v, placa) VALUES (%s, %s);",
+                        (codigo, data.placa),
                     )
-
-                    if not cur.fetchone():
-                        raise HTTPException(
-                            status_code=404,
-                            detail="El analista no existe"
-                        )
-
-                    placa = datos.placa
-
-                    if datos.vehiculo:
-                        placa = datos.vehiculo.placa
+                elif data.rol == "tecnico_cin":
+                    if not data.analista or not data.placa:
+                        raise HTTPException(status_code=400, detail="El rol 'tecnico_cin' requiere 'analista' y 'placa'.")
+                    cur.execute(
+                        "INSERT INTO tecnico_cin (codigo_t_c, analista, placa) VALUES (%s, %s, %s);",
+                        (codigo, data.analista, data.placa),
+                    )
+                elif data.rol == "auxiliar":
+                    if not data.analista or not data.tecnico_cin:
+                        raise HTTPException(status_code=400, detail="El rol 'auxiliar' requiere 'analista' y 'tecnico_cin'.")
+                    cur.execute(
+                        "INSERT INTO auxiliar (codigo_auxiliar, analista, tecnico_cin, placa) VALUES (%s, %s, %s, %s);",
+                        (codigo, data.analista, data.tecnico_cin, data.placa),
+                    )
+                    if data.n_ruta_trabajo and data.tipo_de_control:
                         cur.execute(
                             """
-                            SELECT n_ruta
-                            FROM ruta
-                            WHERE n_ruta = %s;
+                            INSERT INTO trabajo_diario (auxiliar_encargado, tipo_de_control, n_ruta)
+                            VALUES (%s, %s, %s);
                             """,
-                            (datos.vehiculo.n_ruta,)
+                            (codigo, data.tipo_de_control, data.n_ruta_trabajo),
                         )
 
-                        if not cur.fetchone():
-                            raise HTTPException(
-                                status_code=404,
-                                detail="La ruta del vehículo no existe"
-                            )
+                return {**trabajador, "rol": data.rol}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        handle_pg_error(exc)
 
-                        cur.execute(
-                            """
-                            INSERT INTO vehiculo (
-                                placa,
-                                n_ruta,
-                                tipo_de_vehiculo,
-                                nombre,
-                                kilometraje_inicial,
-                                kilometraje_final
-                            )
-                            VALUES (%s, %s, %s, %s, %s, %s);
-                            """,
-                            (
-                                datos.vehiculo.placa,
-                                datos.vehiculo.n_ruta,
-                                datos.vehiculo.tipo_de_vehiculo,
-                                datos.vehiculo.nombre,
-                                datos.vehiculo.kilometraje_inicial,
-                                datos.vehiculo.kilometraje_final
-                            )
-                        )
 
-                    elif placa:
-                        cur.execute(
-                            "SELECT placa FROM vehiculo WHERE placa = %s;",
-                            (placa,)
-                        )
-
-                        if not cur.fetchone():
-                            raise HTTPException(
-                                status_code=404,
-                                detail="El vehículo no existe"
-                            )
-
-                    else:
-                        raise HTTPException(
-                            status_code=400,
-                            detail="Debe asignar un vehículo al técnico CIN"
-                        )
-
-                    cur.execute(
-                        """
-                        INSERT INTO tecnico_cin (
-                            codigo_t_c,
-                            analista,
-                            placa
-                        )
-                        VALUES (%s, %s, %s);
-                        """,
-                        (codigo, datos.analista, placa)
-                    )
-
-                elif datos.tipo_personal == "Tecnico_Vigilancia":
-                  
-                    placa = datos.placa
-
-                    if datos.vehiculo:
-                        placa = datos.vehiculo.placa
-                        cur.execute(
-                            """
-                            SELECT n_ruta
-                            FROM ruta
-                            WHERE n_ruta = %s;
-                            """,
-                            (datos.vehiculo.n_ruta,)
-                        )
-
-                        if not cur.fetchone():
-                            raise HTTPException(
-                                status_code=404,
-                                detail="La ruta del vehículo no existe"
-                            )
-
-                        cur.execute(
-                            """
-                            INSERT INTO vehiculo (
-                                placa,
-                                n_ruta,
-                                tipo_de_vehiculo,
-                                nombre,
-                                kilometraje_inicial,
-                                kilometraje_final
-                            )
-                            VALUES (%s, %s, %s, %s, %s, %s);
-                            """,
-                            (
-                                datos.vehiculo.placa,
-                                datos.vehiculo.n_ruta,
-                                datos.vehiculo.tipo_de_vehiculo,
-                                datos.vehiculo.nombre,
-                                datos.vehiculo.kilometraje_inicial,
-                                datos.vehiculo.kilometraje_final
-                            )
-                        )
-
-                    elif placa:
-                        cur.execute(
-                            "SELECT placa FROM vehiculo WHERE placa = %s;",
-                            (placa,)
-                        )
-
-                        if not cur.fetchone():
-                            raise HTTPException(
-                                status_code=404,
-                                detail="El vehículo no existe"
-                            )
-
-                    else:
-                        raise HTTPException(
-                            status_code=400,
-                            detail="Debe asignar un vehículo al técnico de vigilancia"
-                        )
-
-                    cur.execute(
-                        """
-                        INSERT INTO tecnico_vigilancia (
-                            codigo_t_v,
-                            placa
-                        )
-                        VALUES (%s, %s);
-                        """,
-                        (codigo, placa)
-                    )
-
-                elif datos.tipo_personal == "Auxiliar":
-
-                    if not datos.analista or not datos.tecnico_cin:
-                        raise HTTPException(
-                            status_code=400,
-                            detail="Debe indicar el analista y el técnico CIN"
-                        )
-
-                    cur.execute(
-                        """
-                        SELECT codigo_analista
-                        FROM analista
-                        WHERE codigo_analista = %s;
-                        """,
-                        (datos.analista,)
-                    )
-
-                    if not cur.fetchone():
-                        raise HTTPException(
-                            status_code=404,
-                            detail="El analista no existe"
-                        )
-
-                    cur.execute(
-                        """
-                        SELECT codigo_t_c, analista
-                        FROM tecnico_cin
-                        WHERE codigo_t_c = %s;
-                        """,
-                        (datos.tecnico_cin,)
-                    )
-
-                    tecnico = cur.fetchone()
-
-                    if not tecnico:
-                        raise HTTPException(
-                            status_code=404,
-                            detail="El técnico CIN no existe"
-                        )
-
-                    if tecnico["analista"] != datos.analista:
-                        raise HTTPException(
-                            status_code=400,
-                            detail="El técnico CIN no pertenece al analista indicado"
-                        )
-
-                    cur.execute(
-                        """
-                        INSERT INTO auxiliar (
-                            codigo_auxiliar,
-                            analista,
-                            tecnico_cin,
-                            placa
-                        )
-                        VALUES (%s, %s, %s, NULL);
-                        """,
-                        (
-                            codigo,
-                            datos.analista,
-                            datos.tecnico_cin
-                        )
-                    )
-
-                conn.commit()
-
-                return {
-                    "mensaje": "Cadena de personal registrada correctamente",
-                    "codigo_trabajador": codigo,
-                    "tipo_personal": datos.tipo_personal
-                }
-
-            except HTTPException:
-                conn.rollback()
-                raise
-
-            except Exception as e:
-                conn.rollback()
-
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Error al registrar la cadena de personal: {str(e)}"
+@router.patch("/{codigo}")
+def actualizar_personal(codigo: int, data: PersonalUpdate, db: psycopg.Connection = Depends(get_db)):
+    try:
+        with db.transaction():
+            with db.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE trabajador
+                    SET reponsable_de_zona = COALESCE(%s, reponsable_de_zona),
+                        zona = COALESCE(%s, zona),
+                        telefono = COALESCE(%s, telefono)
+                    WHERE codigo = %s
+                    RETURNING codigo, reponsable_de_zona, zona, telefono;
+                    """,
+                    (data.reponsable_de_zona, data.zona, data.telefono, codigo),
                 )
+                row = cur.fetchone()
+                if not row:
+                    raise HTTPException(status_code=404, detail="Trabajador no encontrado.")
+
+                if data.placa is not None:
+                    cur.execute("UPDATE tecnico_vigilancia SET placa = %s WHERE codigo_t_v = %s;", (data.placa, codigo))
+                    cur.execute("UPDATE tecnico_cin SET placa = %s WHERE codigo_t_c = %s;", (data.placa, codigo))
+                    cur.execute("UPDATE auxiliar SET placa = %s WHERE codigo_auxiliar = %s;", (data.placa, codigo))
+                elif "placa" in data.model_fields_set:
+                    cur.execute("UPDATE auxiliar SET placa = NULL WHERE codigo_auxiliar = %s;", (codigo,))
+
+                return row
+    except HTTPException:
+        raise
+    except Exception as exc:
+        handle_pg_error(exc)
+
+
+@router.delete("/{codigo}")
+def eliminar_personal(codigo: int, db: psycopg.Connection = Depends(get_db)):
+    try:
+        with db.transaction():
+            with db.cursor() as cur:
+                # Elimina en cascada subtipos (ON DELETE CASCADE) y libera solicitudes
+                cur.execute("DELETE FROM solicitud WHERE codigo = %s;", (codigo,))
+                cur.execute("DELETE FROM trabajador WHERE codigo = %s RETURNING codigo;", (codigo,))
+                deleted = cur.fetchone()
+                if not deleted:
+                    raise HTTPException(status_code=404, detail="Trabajador no encontrado.")
+                return {"mensaje": f"Trabajador {codigo} y registros dependientes eliminados."}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        handle_pg_error(exc)

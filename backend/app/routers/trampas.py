@@ -1,106 +1,141 @@
-import csv
-import io
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
-from app.database import get_connection
+from datetime import date
+from typing import Literal, Optional
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+import psycopg
+from app.database import get_db, handle_pg_error
 
-router = APIRouter(prefix="/trampas", tags=["Trampas"])
+router = APIRouter(prefix="/trampas", tags=["Trampas y ROT"])
 
 
-# --- 1. Esquema de datos de entrada (para POST / PUT) ---
 class TrampaCreate(BaseModel):
-    cd_trampa: str        # 9 caracteres, ej: '011702304'
-    n_ruta: str           # 7 caracteres, ej: '0117023'
-    tipo_trampa: str      # 'JT' o 'ML'
-    estado: str           # 'B', 'M', 'R', 'C', 'S'
-    codigo_inspector: int # Código de tecnico_vigilancia
+    cd_trampa: str = Field(..., max_length=9)
+    n_ruta: str = Field(..., max_length=7)
+    tipo_trampa: Literal["JT", "ML"]
+    estado: Literal["B", "M", "R", "C", "S"]
+    codigo_inspector: int
 
 
-# --- 2. Endpoint GET cruzando 3 o más tablas ---
-@router.get("/trampas-detalle")
-def listar_trampas_con_inspector():
+class InspeccionTrampaROTCreate(BaseModel):
+    cod_trampa: str = Field(..., max_length=11)
+    cd_trampa_base: str = Field(..., max_length=9)
+    codigo_tecnico: int
+    fecha: Optional[date] = None
+    exposicion: float = Field(..., gt=0)
+    placa: str = Field(..., max_length=10)
+    kilometraje_inicial: float = Field(..., ge=0)
+    kilometraje_final: float = Field(..., ge=0)
+    nuevo_estado_trampa: Literal["B", "M", "R", "C", "S"]
+
+
+@router.get("/")
+def listar_trampas(estado: Optional[str] = None, db: psycopg.Connection = Depends(get_db)):
     query = """
-        SELECT 
+        SELECT
             tr.cd_trampa,
+            tr.n_ruta,
+            r.provincia,
             tr.tipo_trampa,
             tr.estado,
-            r.n_ruta,
-            r.provincia,
-            t.codigo AS codigo_inspector,
-            t.reponsable_de_zona AS inspector
+            tr.codigo_inspector,
+            t.reponsable_de_zona AS inspector_nombre,
+            tv.placa AS placa_inspector
         FROM trampas tr
-        INNER JOIN ruta r ON tr.n_ruta = r.n_ruta
-        INNER JOIN tecnico_vigilancia tv ON tr.codigo_inspector = tv.codigo_t_v
-        INNER JOIN trabajador t ON tv.codigo_t_v = t.codigo
+        JOIN ruta r ON tr.n_ruta = r.n_ruta
+        JOIN tecnico_vigilancia tv ON tr.codigo_inspector = tv.codigo_t_v
+        JOIN trabajador t ON tv.codigo_t_v = t.codigo
+        WHERE (%s::text IS NULL OR tr.estado = %s)
         ORDER BY tr.cd_trampa;
     """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query)
-            return cur.fetchall()
+    with db.cursor() as cur:
+        cur.execute(query, (estado, estado))
+        return cur.fetchall()
 
 
-# --- 3. Endpoint POST con validaciones y COMMIT / ROLLBACK ---
-@router.post("/trampas", status_code=201)
-def registrar_trampa(datos: TrampaCreate):
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            # Validar que exista la ruta
-            cur.execute("SELECT n_ruta FROM ruta WHERE n_ruta = %s;", (datos.n_ruta,))
-            if not cur.fetchone():
-                raise HTTPException(status_code=404, detail="La ruta indicada no existe")
-
-            # Validar que exista el técnico de vigilancia
-            cur.execute("SELECT codigo_t_v FROM tecnico_vigilancia WHERE codigo_t_v = %s;", (datos.codigo_inspector,))
-            if not cur.fetchone():
-                raise HTTPException(status_code=404, detail="El técnico inspector no existe")
-
-            try:
+@router.post("/", status_code=201)
+def crear_trampa(data: TrampaCreate, db: psycopg.Connection = Depends(get_db)):
+    try:
+        with db.transaction():
+            with db.cursor() as cur:
                 cur.execute(
                     """
                     INSERT INTO trampas (cd_trampa, n_ruta, tipo_trampa, estado, codigo_inspector)
                     VALUES (%s, %s, %s, %s, %s)
-                    RETURNING cd_trampa, n_ruta, tipo_trampa, estado, codigo_inspector;
+                    RETURNING *;
                     """,
-                    (datos.cd_trampa, datos.n_ruta, datos.tipo_trampa, datos.estado, datos.codigo_inspector)
+                    (data.cd_trampa, data.n_ruta, data.tipo_trampa, data.estado, data.codigo_inspector),
                 )
-                nueva_trampa = cur.fetchone()
-                conn.commit()
-                return {"mensaje": "Registro guardado correctamente", "data": nueva_trampa}
-            except Exception as e:
-                conn.rollback()
-                raise HTTPException(status_code=400, detail=f"Error SQL: {str(e)}")
+                return cur.fetchone()
+    except Exception as exc:
+        handle_pg_error(exc)
 
 
-# --- 4. Endpoint de Reporte CSV con GROUP BY y HAVING ---
-@router.get("/reporte-trampas/csv")
-def exportar_reporte_trampas_csv(min_trampas: int = 1):
-    query = """
-        SELECT 
-            r.provincia,
-            tr.estado,
-            COUNT(tr.cd_trampa) AS total_trampas
-        FROM trampas tr
-        INNER JOIN ruta r ON tr.n_ruta = r.n_ruta
-        GROUP BY r.provincia, tr.estado
-        HAVING COUNT(tr.cd_trampa) >= %s
-        ORDER BY total_trampas DESC;
+@router.post("/inspeccion-rot", status_code=201)
+def registrar_inspeccion_rot(data: InspeccionTrampaROTCreate, db: psycopg.Connection = Depends(get_db)):
     """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query, (min_trampas,))
-            filas = cur.fetchall()
+    Transacción ACID multi-tabla:
+    1. Inserta en registro_oficial_trampas (valída chk_rot_km: kilometraje_final >= kilometraje_inicial).
+    2. Actualiza el estado operativo en trampas.
+    3. Lee el kilometraje de vehiculo actualizado por el trigger del ROT.
+    Si cualquier regla falla, PostgreSQL hace ROLLBACK total.
+    """
+    try:
+        with db.transaction():
+            with db.cursor() as cur:
+                cur.execute(
+                    "SELECT cd_trampa FROM trampas WHERE cd_trampa = %s FOR UPDATE;",
+                    (data.cd_trampa_base,),
+                )
+                if cur.fetchone() is None:
+                    raise HTTPException(status_code=404, detail=f"Trampa base '{data.cd_trampa_base}' no encontrada.")
 
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow(["Provincia", "Estado_Trampa", "Total_Trampas"])
-    for f in filas:
-        writer.writerow([f["provincia"], f["estado"], f["total_trampas"]])
+                cur.execute(
+                    """
+                    INSERT INTO registro_oficial_trampas
+                        (cod_trampa, cd_trampa_base, codigo_tecnico, fecha, exposicion, placa, kilometraje_inicial, kilometraje_final)
+                    VALUES (%s, %s, %s, COALESCE(%s, CURRENT_DATE), %s, %s, %s, %s)
+                    RETURNING *;
+                    """,
+                    (
+                        data.cod_trampa,
+                        data.cd_trampa_base,
+                        data.codigo_tecnico,
+                        data.fecha,
+                        data.exposicion,
+                        data.placa,
+                        data.kilometraje_inicial,
+                        data.kilometraje_final,
+                    ),
+                )
+                rot = cur.fetchone()
 
-    output.seek(0)
-    return StreamingResponse(
-        iter([output.getvalue()]),
-        media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=reporte_trampas.csv"}
-    )
+                cur.execute(
+                    """
+                    UPDATE trampas
+                    SET estado = %s
+                    WHERE cd_trampa = %s
+                    RETURNING cd_trampa, estado;
+                    """,
+                    (data.nuevo_estado_trampa, data.cd_trampa_base),
+                )
+                trampa = cur.fetchone()
+
+                cur.execute(
+                    """
+                    SELECT placa, kilometraje_inicial, kilometraje_final
+                    FROM vehiculo WHERE placa = %s;
+                    """,
+                    (data.placa,),
+                )
+                vehiculo = cur.fetchone()
+
+                return {
+                    "mensaje": "Inspección ROT registrada y estado/kilometraje sincronizados (COMMIT).",
+                    "rot": rot,
+                    "trampa_actualizada": trampa,
+                    "vehiculo_actualizado": vehiculo,
+                }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        handle_pg_error(exc)

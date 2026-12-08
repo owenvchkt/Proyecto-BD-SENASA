@@ -1,36 +1,34 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16
-    container_name: postgres_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: appdb
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${SENASA_PG_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./scripts_sql:/docker-entrypoint-initdb.d/
+      - ./scripts_sql:/docker-entrypoint-initdb.d/:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d appdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   backend:
     build: ./backend
-    container_name: senasa_backend
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${SENASA_API_PORT:-8000}:8000"
     environment:
-      DB_HOST: postgres_db
-      DB_NAME: appdb
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      DB_PORT: 5432
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/appdb
     volumes:
       - ./backend/app:/code/app
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres_data:
