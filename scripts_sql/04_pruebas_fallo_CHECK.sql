@@ -12,7 +12,7 @@ VALUES ('9999002','Arequipa',20,10,'2026-12-01',54);
 
 -- PRUEBA 3: chk_vehiculo_tipo
 -- Regla: Camioneta, Moto o Combi
-INSERT INTO vehiculo (placa, n_ruta, tipo_de_vehiculo, nombre, kilometraje_inicial, kilometraje_final)
+INSERT INTO vehiculo (placa, n_ruta, tipo_de_vehiculo, nombre, KM - >> 'k__inicial', KM - >> 'k__final')
 VALUES ('ZZZ999','0204031','Tractor','Vehiculo de prueba',1000,1100);
 
 -- PRUEBA 4: chk_trabajo_control
@@ -33,7 +33,7 @@ VALUES ('999999902','0204031','JT','X',100001);
 
 -- PRUEBA 7: chk_rom_procedencia
 -- Regla: Planta o Suelo
-INSERT INTO registro_oficial_muestras (n_ruta, codigo_auxiliar, n_muestra, fecha, procedencia, especie, cultivar)
+INSERT INTO registro_oficial_muestras (n_ruta, codigo_auxiliar, n_muestra, fecha, fruta ->> 'Procedencia', fruta ->> 'Especie', fruta ->> 'Cultivar')
 VALUES ('0204031',100003,99,'2026-12-01','Animal','Palta','Fuerte');
 
 -- PRUEBA 8: chk_equipo_tipo
