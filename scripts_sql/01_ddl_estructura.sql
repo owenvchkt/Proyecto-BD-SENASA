@@ -59,8 +59,7 @@ CREATE TABLE vehiculo (
     n_ruta VARCHAR(7) NOT NULL,
     tipo_de_vehiculo VARCHAR(10) NOT NULL,
     nombre VARCHAR(50),
-    kilometraje_inicial NUMERIC NOT NULL,
-    kilometraje_final NUMERIC NOT NULL,
+    KM JSONB
     CONSTRAINT pk_vehiculo PRIMARY KEY (placa)
 );
 
@@ -76,9 +75,8 @@ CREATE TABLE trabajo_diario (
 CREATE TABLE trampas (
     Cd_trampa VARCHAR(9) NOT NULL,
     n_ruta VARCHAR(7) NOT NULL,
-    tipo_trampa VARCHAR(2) NOT NULL,
-    estado VARCHAR(1) NOT NULL,
     codigo_inspector INTEGER NOT NULL,
+    clase JSONB
     CONSTRAINT pk_trampas PRIMARY KEY (Cd_trampa)
 );
 
@@ -89,9 +87,7 @@ CREATE TABLE registro_oficial_muestras (
     codigo_auxiliar INTEGER NOT NULL,
     n_muestra INTEGER NOT NULL,
     fecha DATE DEFAULT CURRENT_DATE NOT NULL,
-    procedencia VARCHAR(7) NOT NULL,
-    especie VARCHAR(20) NOT NULL,
-    cultivar VARCHAR(20) NOT NULL,
+    fruta JSONB
     CONSTRAINT pk_registro_oficial_muestras PRIMARY KEY (Id_registro)
 );
 
