@@ -71,7 +71,6 @@ Proyecto-BD-SENASA/
 │   ├── 05_pruebas_fallo_UNIQUE.sql
 │   └── pruebas_json/
 ├── docker-compose.yml
-├── .gitignore
 └── README.md
 ```
 
